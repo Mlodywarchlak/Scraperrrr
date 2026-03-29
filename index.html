@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Pulse — News Dashboard</title>
+  <meta name="description" content="Real-time AI news aggregated from The AI Rundown, Ben's Bites, and Reddit. Updated every 24 hours." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+
+    :root {
+      /* Backgrounds — deep dark */
+      --bg:        #05060a;
+      --bg-2:      #080910;
+      --bg-3:      #0b0d18;
+      --bg-card:   #0d1018;
+      --bg-card-2: #101320;
+
+      /* Borders */
+      --border:    rgba(255,255,255,0.07);
+      --border-2:  rgba(255,255,255,0.12);
+
+      /* Text */
+      --text:      #f0f2ff;
+      --text-sub:  #a0a8c8;
+      --text-dim:  #555c80;
+
+      /* Accents */
+      --orange:    #f97316;
+      --pink:      #ec4899;
+      --purple:    #34d399;
+      --purple-dk: #059669;
+      --cyan:      #22d3ee;
+      --green:     #10b981;
+
+      /* Gradients */
+      --grad-orange: linear-gradient(135deg, #f97316 0%, #ef4444 60%, #ec4899 100%);
+      --grad-purple: linear-gradient(135deg, #059669 0%, #34d399 100%);
+      --grad-cyan:   linear-gradient(135deg, #0891b2 0%, #22d3ee 100%);
+
+      /* Sidebar */
+      --sidebar-w: 72px;
+      --sidebar-bg: #040509;
+
+      /* Radius */
+      --r-sm:  10px;
+      --r:     16px;
+      --r-lg:  20px;
+      --r-pill:999px;
+
+      --transition: 0.2s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ════════════════════════════════════════════════════════════
+       SIDEBAR
+    ════════════════════════════════════════════════════════════ */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-height: 100vh;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 0;
+      gap: 6px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .sidebar-logo {
+      width: 40px; height: 40px;
+      background: var(--grad-purple);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 0 20px rgba(52,211,153,0.4);
+      flex-shrink: 0;
+    }
+
+    .sidebar-spacer { flex: 1; }
+
+    .nav-item {
+      position: relative;
+      width: 44px; height: 44px;
+      border-radius: var(--r-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: var(--transition);
+      background: transparent;
+      border: none;
+      outline: none;
+    }
+    .nav-item:hover {
+      background: rgba(255,255,255,0.05);
+      color: var(--text-sub);
+    }
+    .nav-item.active {
+      background: rgba(52,211,153,0.15);
+      color: var(--purple);
+    }
+    /* Orange left-edge indicator bar (like the inspo) */
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 50%; transform: translateY(-50%);
+      width: 3px; height: 24px;
+      background: var(--orange);
+      border-radius: 0 3px 3px 0;
+    }
+    .nav-item[title]:hover::after {
+      content: attr(title);
+      position: absolute;
+      left: calc(100% + 12px);
+      background: var(--bg-card-2);
+      border: 1px solid var(--border-2);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .sidebar-power {
+      margin-top: 8px;
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: var(--transition);
+      border: 1px solid var(--border);
+      background: transparent;
+    }
+    .sidebar-power:hover { color: var(--pink); border-color: rgba(236,72,153,0.3); }
+
+    /* ════════════════════════════════════════════════════════════
+       MAIN WRAPPER
+    ════════════════════════════════════════════════════════════ */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    /* ── Topbar ─────────────────────────────────────────────── */
+    .topbar {
+      height: 64px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 28px;
+      gap: 16px;
+      background: var(--bg-2);
+      flex-shrink: 0;
+    }
+
+    .topbar-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      flex: 1;
+    }
+    .topbar-title span { color: var(--text-sub); font-weight: 400; font-size: 0.85rem; margin-left: 8px; }
+
+    .tab-group {
+      display: flex;
+      gap: 4px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: var(--r-pill);
+      padding: 3px;
+    }
+
+    .tab-btn {
+      padding: 5px 14px;
+      border-radius: var(--r-pill);
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--orange);
+      color: white;
+    }
+    .tab-btn:hover:not(.active) { color: var(--text); }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text-sub);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+
+    #refresh-btn {
+      display: flex; align-items: center; gap: 7px;
+      height: 36px;
+      padding: 0 16px;
+      border-radius: var(--r-pill);
+      border: none;
+      background: var(--orange);
+      color: white;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 4px 16px rgba(249,115,22,0.35);
+    }
+    #refresh-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(249,115,22,0.45); }
+    #refresh-btn.loading { opacity: 0.7; pointer-events: none; }
+    .spin { display:inline-block; }
+    #refresh-btn.loading .spin { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Content Area ───────────────────────────────────────── */
+    .content {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ── Left Panel (main articles) ─────────────────────────── */
+    .panel-main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      min-width: 0;
+    }
+
+    /* ── Right Panel (feed) ─────────────────────────────────── */
+    .panel-right {
+      width: 320px;
+      flex-shrink: 0;
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      background: var(--bg-2);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ════════════════════════════════════════════════════════════
+       HERO SECTION — big gradient cards
+    ════════════════════════════════════════════════════════════ */
+    .hero-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .hero-card {
+      border-radius: var(--r-lg);
+      padding: 24px;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .hero-card:hover { transform: translateY(-3px); }
+
+    .hero-card-orange { background: var(--grad-orange); }
+    .hero-card-purple { background: var(--grad-purple); }
+
+    /* decorative glow blob inside hero card */
+    .hero-card::after {
+      content: '';
+      position: absolute;
+      bottom: -30px; right: -30px;
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      pointer-events: none;
+    }
+
+    .hero-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255,255,255,0.7);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero-stat {
+      font-size: 2rem;
+      font-weight: 900;
+      color: white;
+      line-height: 1;
+      letter-spacing: -1px;
+    }
+
+    .hero-sub {
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.75);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero-badge {
+      background: rgba(255,255,255,0.2);
+      padding: 3px 9px;
+      border-radius: var(--r-pill);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: white;
+    }
+
+    /* mini sparkline inside purple card */
+    .hero-chart {
+      width: 100%;
+      height: 48px;
+      margin: 8px 0;
+    }
+
+    /* ════════════════════════════════════════════════════════════
+       STAT CARDS ROW
+    ════════════════════════════════════════════════════════════ */
+    .section-heading {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 2px;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 18px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: var(--transition);
+      cursor: default;
+    }
+    .stat-card:hover {
+      background: var(--bg-card-2);
+      border-color: var(--border-2);
+    }
+
+    .stat-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-icon-box {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+    }
+    .icon-orange { background: rgba(249,115,22,0.18); }
+    .icon-purple { background: rgba(52,211,153,0.18); }
+    .icon-cyan   { background: rgba(34,211,238,0.15); }
+    .icon-pink   { background: rgba(236,72,153,0.15); }
+    .icon-green  { background: rgba(16,185,129,0.15); }
+
+    .stat-dots {
+      font-size: 1rem;
+      color: var(--text-dim);
+      letter-spacing: 2px;
+      line-height: 1;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--text);
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+
+    .stat-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    .stat-change {
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .up   { color: var(--green); }
+    .down { color: var(--pink); }
+
+    /* mini bar sparkline (CSS-only) */
+    .sparkline {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 28px;
+    }
+    .sparkline span {
+      flex: 1;
+      border-radius: 3px 3px 0 0;
+      background: var(--spark-color, rgba(255,255,255,0.15));
+      transition: height 0.4s ease;
+    }
+    .sparkline span.hi { background: var(--spark-hi, var(--orange)); }
+
+    /* ════════════════════════════════════════════════════════════
+       VIEW TOGGLE
+    ════════════════════════════════════════════════════════════ */
+    .section-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .view-toggle {
+      display: flex;
+      gap: 4px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .view-btn {
+      width: 30px; height: 28px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .view-btn.active {
+      background: var(--purple);
+      color: white;
+    }
+    .view-btn:hover:not(.active) { color: var(--text); background: rgba(255,255,255,0.06); }
+
+    /* ════════════════════════════════════════════════════════════
+       ARTICLE LIST VIEW (default)
+    ════════════════════════════════════════════════════════════ */
+    .articles-section { display: flex; flex-direction: column; gap: 14px; }
+
+    /* List-mode card */
+    .article-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 18px 20px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      transition: var(--transition);
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+    }
+    .article-card:hover {
+      background: var(--bg-card-2);
+      border-color: var(--border-2);
+      transform: translateX(4px);
+    }
+
+    .article-icon-box {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .article-body { flex: 1; min-width: 0; }
+
+    .article-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .source-pill {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      padding: 2px 8px;
+      border-radius: var(--r-pill);
+    }
+    .pill-rundown { background: rgba(52,211,153,0.2); color: #6ee7b7; }
+    .pill-bites   { background: rgba(249,115,22,0.18); color: #fdba74; }
+    .pill-reddit  { background: rgba(255,69,0,0.18); color: #fca5a5; }
+
+    .article-time {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+    }
+
+    .article-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.45;
+      margin-bottom: 5px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .article-summary {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .article-save {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      cursor: pointer;
+      transition: var(--transition);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .article-save:hover { background: rgba(236,72,153,0.15); border-color: rgba(236,72,153,0.3); color: #f9a8d4; }
+    .article-save.saved { background: rgba(236,72,153,0.2); border-color: rgba(236,72,153,0.4); color: #f9a8d4; }
+
+    /* ════════════════════════════════════════════════════════════
+       CARD GRID VIEW — 4 columns
+    ════════════════════════════════════════════════════════════ */
+    .articles-section.grid-view {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    /* In grid view, cards become vertical columns */
+    .grid-view .article-card {
+      flex-direction: column;
+      padding: 0;
+      gap: 0;
+      overflow: hidden;
+      transform: none !important; /* disable list-mode slide */
+    }
+    .grid-view .article-card:hover {
+      transform: translateY(-4px) !important;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+    }
+
+    /* Colourful top banner per source */
+    .card-banner {
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .card-banner::after {
+      content: '';
+      position: absolute;
+      bottom: -20px; right: -20px;
+      width: 70px; height: 70px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      pointer-events: none;
+    }
+    .banner-rundown { background: linear-gradient(135deg, #059669, #34d399); }
+    .banner-bites   { background: linear-gradient(135deg, #c2410c, #f97316); }
+    .banner-reddit  { background: linear-gradient(135deg, #991b1b, #ff4500); }
+    .banner-default { background: linear-gradient(135deg, #1e3a5f, #2563eb); }
+
+    /* Card body in grid mode */
+    .grid-view .article-icon-box { display: none; } /* icon shown in banner instead */
+    .grid-view .article-body {
+      padding: 14px 16px;
+      flex: 1;
+    }
+    .grid-view .article-meta { margin-bottom: 8px; }
+    .grid-view .article-title {
+      font-size: 0.85rem;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      margin-bottom: 8px;
+    }
+    .grid-view .article-summary {
+      font-size: 0.75rem;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+    }
+
+    /* Save button row at bottom of grid card */
+    .card-footer-row {
+      display: none;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .grid-view .card-footer-row { display: flex; }
+    .grid-view .article-save { display: none; } /* moved to footer */
+
+    .card-read-link {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-decoration: none;
+      transition: var(--transition);
+    }
+    .card-read-link:hover { color: var(--purple); }
+
+    .card-save-btn {
+      width: 28px; height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .card-save-btn:hover { background: rgba(236,72,153,0.15); border-color: rgba(236,72,153,0.3); color: #f9a8d4; }
+    .card-save-btn.saved { background: rgba(236,72,153,0.2); border-color: rgba(236,72,153,0.4); color: #f9a8d4; }
+
+    @media (max-width: 1100px) {
+      .articles-section.grid-view { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 780px) {
+      .articles-section.grid-view { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* ════════════════════════════════════════════════════════════
+       RIGHT PANEL
+    ════════════════════════════════════════════════════════════ */
+    .right-date-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .right-date {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+    .right-export {
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      color: var(--text-dim);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .right-export:hover { background: rgba(255,255,255,0.07); color: var(--text); }
+
+    .right-heading {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    /* Saved counter donut-style circles */
+    .donut-row {
+      display: flex;
+      gap: 12px;
+    }
+    .donut-card {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .donut-circle {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      position: relative;
+    }
+    .donut-circle.d-up   { border-color: var(--cyan); }
+    .donut-circle.d-down { border-color: var(--orange); }
+    .donut-value {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .donut-label {
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+
+    /* Right feed items */
+    .feed-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: var(--transition);
+      text-decoration: none;
+      color: inherit;
+    }
+    .feed-item:last-child { border-bottom: none; }
+    .feed-item:hover { opacity: 0.8; }
+
+    .feed-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .feed-body { flex: 1; min-width: 0; }
+    .feed-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .feed-sub {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+    .feed-time {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    /* ════════════════════════════════════════════════════════════
+       STATES
+    ════════════════════════════════════════════════════════════ */
+    .skeleton {
+      background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-2) 50%, var(--bg-card) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s ease-in-out infinite;
+      border-radius: var(--r-sm);
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.85rem;
+      padding: 32px;
+    }
+
+    #error-banner {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.25);
+      border-radius: var(--r-sm);
+      color: #fca5a5;
+      font-size: 0.8rem;
+      padding: 12px 16px;
+      display: none;
+    }
+
+    /* ── Scrollbars ── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.15); }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .panel-right { display: none; }
+      .hero-row { grid-template-columns: 1fr; }
+      .stat-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .sidebar { width: 56px; }
+      .stat-row { grid-template-columns: 1fr; }
+      .panel-main { padding: 16px; }
+    }
+
+    /* ── Spotlight hover effect ───────────────────────────────────── */
+    [data-spotlight] {
+      --spot-x: 50%;
+      --spot-y: 50%;
+      --spot-opacity: 0;
+      position: relative;
+      overflow: hidden;
+      transition: var(--transition), border-color 0.2s;
+    }
+    [data-spotlight]::before {
+      content: '';
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: var(--spot-opacity);
+      background: radial-gradient(
+        400px circle at var(--spot-x) var(--spot-y),
+        rgba(52, 211, 153, 0.08) 0%,
+        transparent 70%
+      );
+      transition: opacity 0.3s;
+    }
+    [data-spotlight]::after {
+      content: '';
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: var(--spot-opacity);
+      background: radial-gradient(
+        180px circle at var(--spot-x) var(--spot-y),
+        rgba(52, 211, 153, 0.18) 0%,
+        transparent 65%
+      );
+      transition: opacity 0.3s;
+    }
+    [data-spotlight]:hover {
+      border-color: rgba(52, 211, 153, 0.25) !important;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     SIDEBAR
+══════════════════════════════════════════════════════════ -->
+<nav class="sidebar">
+  <div class="sidebar-logo">⚡</div>
+
+  <button class="nav-item active" title="Dashboard" onclick="setFilter('all')">🏠</button>
+  <button class="nav-item" title="AI Rundown" onclick="setFilter('the_ai_rundown')">🔮</button>
+  <button class="nav-item" title="Ben's Bites" onclick="setFilter('bens_bites')">🍔</button>
+  <button class="nav-item" title="Reddit" onclick="setFilter('reddit')">🤖</button>
+  <button class="nav-item" title="Saved" onclick="setFilter('saved')">🔖</button>
+
+  <div class="sidebar-spacer"></div>
+
+  <button class="sidebar-power" title="Refresh" onclick="fetchArticles(true)">⏻</button>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════
+     MAIN
+══════════════════════════════════════════════════════════ -->
+<div class="main">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-title">
+      AI Pulse <span id="last-updated-label">Connecting…</span>
+    </div>
+
+    <div class="tab-group">
+      <button class="tab-btn active" id="tab-all"     onclick="setFilter('all')">All</button>
+      <button class="tab-btn"       id="tab-rundown"  onclick="setFilter('the_ai_rundown')">Rundown</button>
+      <button class="tab-btn"       id="tab-bites"    onclick="setFilter('bens_bites')">Ben's Bites</button>
+      <button class="tab-btn"       id="tab-reddit"   onclick="setFilter('reddit')">Reddit</button>
+      <button class="tab-btn"       id="tab-saved"    onclick="setFilter('saved')">🔖 Saved</button>
+    </div>
+
+    <div class="topbar-right">
+      <div id="error-banner">⚠️ <span id="error-msg">Backend offline</span></div>
+      <button class="icon-btn" title="Search">🔍</button>
+      <button class="icon-btn" title="Notifications">🔔</button>
+      <button id="refresh-btn" onclick="fetchArticles(true)">
+        <span class="spin">↻</span> Refresh
+      </button>
+    </div>
+  </header>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- Left/main panel -->
+    <div class="panel-main">
+
+      <!-- Hero gradient cards -->
+      <div class="hero-row" id="hero-row">
+        <!-- Orange hero: latest article highlight -->
+        <div class="hero-card hero-card-orange" id="hero-orange" onclick="openHeroLink('orange')">
+          <div class="hero-label">⚡ Latest Story</div>
+          <div>
+            <div class="hero-stat" id="hero-orange-title" style="font-size:1.1rem;letter-spacing:-0.3px;max-width:280px;line-height:1.3">Loading…</div>
+          </div>
+          <div class="hero-sub">
+            <span id="hero-orange-source">—</span>
+            <span class="hero-badge" id="hero-orange-time">—</span>
+          </div>
+        </div>
+
+        <!-- Purple hero: stats -->
+        <div class="hero-card hero-card-purple">
+          <div class="hero-label">📊 Today's Feed</div>
+          <div>
+            <svg class="hero-chart" id="hero-chart" viewBox="0 0 200 48" preserveAspectRatio="none">
+              <polyline id="hero-line" points="0,40 40,35 80,20 120,28 160,12 200,18"
+                fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline id="hero-fill" points="0,40 40,35 80,20 120,28 160,12 200,18 200,48 0,48"
+                fill="rgba(255,255,255,0.08)" stroke="none"/>
+            </svg>
+            <div class="hero-stat" id="hero-total">—</div>
+          </div>
+          <div class="hero-sub">
+            articles in the last 48h
+            <span class="hero-badge" id="hero-live-badge">LIVE</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stat row -->
+      <div>
+        <div class="section-heading" style="margin-bottom:14px">Source Breakdown</div>
+        <div class="stat-row">
+
+          <div class="stat-card">
+            <div class="stat-card-top">
+              <div class="stat-icon-box icon-purple">🔮</div>
+              <span class="stat-dots">···</span>
+            </div>
+            <div class="stat-value" id="s-rundown">—</div>
+            <div class="stat-meta">
+              <span class="stat-label">The AI Rundown</span>
+            </div>
+            <div class="sparkline" style="--spark-hi:#34d399" id="spark-rundown">
+              <span style="height:40%"></span><span style="height:55%"></span>
+              <span style="height:30%"></span><span style="height:70%"></span>
+              <span style="height:85%" class="hi"></span><span style="height:60%"></span>
+              <span style="height:90%" class="hi"></span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-card-top">
+              <div class="stat-icon-box icon-orange">🍔</div>
+              <span class="stat-dots">···</span>
+            </div>
+            <div class="stat-value" id="s-bites">—</div>
+            <div class="stat-meta">
+              <span class="stat-label">Ben's Bites</span>
+            </div>
+            <div class="sparkline" style="--spark-hi:#f97316">
+              <span style="height:60%"></span><span style="height:45%"></span>
+              <span style="height:80%" class="hi"></span><span style="height:50%"></span>
+              <span style="height:70%"></span><span style="height:90%" class="hi"></span>
+              <span style="height:55%"></span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-card-top">
+              <div class="stat-icon-box icon-cyan">🤖</div>
+              <span class="stat-dots">···</span>
+            </div>
+            <div class="stat-value" id="s-reddit">—</div>
+            <div class="stat-meta">
+              <span class="stat-label">Reddit</span>
+            </div>
+            <div class="sparkline" style="--spark-hi:#22d3ee">
+              <span style="height:35%"></span><span style="height:65%"></span>
+              <span style="height:50%"></span><span style="height:80%" class="hi"></span>
+              <span style="height:45%"></span><span style="height:75%" class="hi"></span>
+              <span style="height:60%"></span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Articles list -->
+      <div class="articles-section" id="articles-section">
+        <div class="section-header-row">
+          <div class="section-heading" id="articles-heading">All Articles</div>
+          <div class="view-toggle">
+            <button class="view-btn active" id="btn-list" onclick="setView('list')" title="List view">☰</button>
+            <button class="view-btn" id="btn-grid" onclick="setView('grid')" title="Grid view">⊞</button>
+          </div>
+        </div>
+        <div id="articles-list">
+          <!-- Skeletons -->
+          <div id="skeletons" style="display:flex;flex-direction:column;gap:14px">
+            ${Array(5).fill(0).map(()=>`
+            <div class="article-card" style="pointer-events:none">
+              <div class="skeleton" style="width:44px;height:44px;border-radius:12px;flex-shrink:0"></div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+                <div class="skeleton" style="height:10px;width:40%"></div>
+                <div class="skeleton" style="height:14px;width:85%"></div>
+                <div class="skeleton" style="height:10px;width:65%"></div>
+              </div>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /panel-main -->
+
+    <!-- Right panel -->
+    <aside class="panel-right">
+
+      <div class="right-date-row">
+        <span class="right-date" id="right-date">—</span>
+        <button class="right-export" title="Export">↗</button>
+      </div>
+
+      <div class="right-heading">Saved Articles</div>
+
+      <div class="donut-row">
+        <div class="donut-card">
+          <div class="donut-circle d-up">📥</div>
+          <div class="donut-value" id="d-saved">0</div>
+          <div class="donut-label">Saved</div>
+        </div>
+        <div class="donut-card">
+          <div class="donut-circle d-down">📰</div>
+          <div class="donut-value" id="d-total">0</div>
+          <div class="donut-label">Total</div>
+        </div>
+      </div>
+
+      <div class="right-heading">Recent Articles</div>
+      <div id="right-feed">
+        <div class="empty-msg" style="padding:16px 0;font-size:0.8rem">Loading feed…</div>
+      </div>
+
+    </aside>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+// ── Config ─────────────────────────────────────────────────────────────────
+const API   = 'http://localhost:8000';
+const STORE = 'ai_dashboard_articles';
+const TTL   = 48 * 60 * 60 * 1000; // 48h (covers weekends)
+
+const SRC = {
+  the_ai_rundown: { label:'The AI Rundown', pill:'pill-rundown', icon:'🔮', iconBg:'icon-purple' },
+  bens_bites:     { label:"Ben's Bites",    pill:'pill-bites',   icon:'🍔', iconBg:'icon-orange' },
+  reddit:         { label:'Reddit',         pill:'pill-reddit',  icon:'🤖', iconBg:'icon-cyan'   },
+};
+
+// ── State ──────────────────────────────────────────────────────────────────
+let articles = [], savedIds = new Set(), filter = 'all', heroLink = '', viewMode = 'list';
+
+// ── Storage ────────────────────────────────────────────────────────────────
+function ls(k)    { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
+function lsSet(v) { try { localStorage.setItem(STORE, JSON.stringify(v)); } catch {} }
+function loadSaved() {
+  const d = ls(STORE); savedIds = new Set(d?.saved_ids || []); return d;
+}
+function persistSaved() {
+  const d = ls(STORE) || {};
+  lsSet({ ...d, saved_ids: [...savedIds] });
+}
+
+// ── Fetch ──────────────────────────────────────────────────────────────────
+async function fetchArticles(force = false) {
+  setLoading(true); hideError();
+
+  if (!force) {
+    const d = loadSaved();
+    if (d?.articles?.length && d.last_fetched && Date.now() - new Date(d.last_fetched) < TTL) {
+      render(d.articles, d.last_fetched); setLoading(false); return;
+    }
+  }
+
+  try {
+    const r = await fetch(`${API}/api/articles${force ? '?force=true' : ''}`);
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    const a = data.articles || [], ts = data.last_fetched || new Date().toISOString();
+    lsSet({ ...( ls(STORE) || {} ), articles: a, last_fetched: ts, saved_ids: [...savedIds] });
+    render(a, ts);
+  } catch(e) {
+    const d = loadSaved();
+    if (d?.articles?.length) { render(d.articles, d.last_fetched); showError('Showing cached data. Start server: <code>python3 server.py</code>'); }
+    else { setLoading(false); showError('Backend offline. Run <code>python3 server.py</code> to start scraping.'); renderEmpty(); }
+  } finally { setLoading(false); }
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function render(arts, ts) {
+  articles = arts;
+  updateHero(arts);
+  updateStats(arts);
+  renderList();
+  renderFeed(arts);
+  updateTopbar(ts);
+}
+
+function renderList() {
+  document.getElementById('skeletons')?.remove();
+  const section = document.getElementById('articles-section');
+  const list    = document.getElementById('articles-list');
+  const heads   = { all:'All Articles', the_ai_rundown:'The AI Rundown', bens_bites:"Ben's Bites", reddit:'Reddit', saved:'Saved Articles' };
+  document.getElementById('articles-heading').textContent = heads[filter] || 'Articles';
+
+  // Apply / remove grid class
+  section.classList.toggle('grid-view', viewMode === 'grid');
+
+  let filtered = filter === 'saved' ? articles.filter(a => savedIds.has(a.id))
+               : filter === 'all'  ? articles
+               : articles.filter(a => a.source === filter);
+
+  if (!filtered.length) { list.innerHTML = `<div class="empty-msg">No articles found for this filter.</div>`; return; }
+  list.innerHTML = filtered.map(articleHTML).join('');
+  initSpotlight();
+}
+
+function articleHTML(a) {
+  const s     = SRC[a.source] || { label: a.source_label, pill:'', icon:'📄', iconBg:'', banner:'banner-default' };
+  const saved = savedIds.has(a.id);
+
+  if (viewMode === 'grid') {
+    // ── Card grid mode ─────────────────────────────────────────────
+    const bannerClass = { the_ai_rundown:'banner-rundown', bens_bites:'banner-bites', reddit:'banner-reddit' }[a.source] || 'banner-default';
+    return `
+    <div class="article-card" onclick="window.open('${a.url}','_blank')" id="ac-${a.id}">
+      <div class="card-banner ${bannerClass}">${s.icon}</div>
+      <div class="article-body">
+        <div class="article-meta">
+          <span class="source-pill ${s.pill}">${s.label}</span>
+          <span class="article-time">${relTime(a.published_at)}</span>
+        </div>
+        <div class="article-title">${esc(a.title)}</div>
+        ${a.summary ? `<div class="article-summary">${esc(a.summary)}</div>` : ''}
+      </div>
+      <div class="card-footer-row">
+        <a class="card-read-link" href="${a.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Read →</a>
+        <button class="card-save-btn ${saved?'saved':''}" id="sv-${a.id}"
+          onclick="event.stopPropagation();toggleSave('${a.id}')"
+          title="${saved?'Remove':'Save'}">${saved?'🔖':'🏷️'}
+        </button>
+      </div>
+    </div>`;
+  }
+
+  // ── List mode (default) ─────────────────────────────────────────
+  return `
+  <div class="article-card" onclick="window.open('${a.url}','_blank')" id="ac-${a.id}">
+    <div class="stat-icon-box ${s.iconBg}" style="width:44px;height:44px;border-radius:12px;font-size:20px;flex-shrink:0;margin-top:2px">${s.icon}</div>
+    <div class="article-body">
+      <div class="article-meta">
+        <span class="source-pill ${s.pill}">${s.label}</span>
+        <span class="article-time">${relTime(a.published_at)}</span>
+      </div>
+      <div class="article-title">${esc(a.title)}</div>
+      ${a.summary ? `<div class="article-summary">${esc(a.summary)}</div>` : ''}
+    </div>
+    <button class="article-save ${saved?'saved':''}" id="sv-${a.id}"
+      onclick="event.stopPropagation();toggleSave('${a.id}')"
+      title="${saved?'Remove':'Save'}">
+      ${saved?'🔖':'🏷️'}
+    </button>
+  </div>`;
+}
+
+function renderFeed(arts) {
+  const feed = document.getElementById('right-feed');
+  const top8 = arts.slice(0, 8);
+  if (!top8.length) { feed.innerHTML = '<div class="empty-msg" style="padding:16px 0;font-size:0.8rem">No articles yet.</div>'; return; }
+  feed.innerHTML = top8.map(a => {
+    const s = SRC[a.source] || { icon:'📄', iconBg:'icon-purple' };
+    return `<a class="feed-item" href="${a.url}" target="_blank" rel="noopener">
+      <div class="feed-icon ${s.iconBg}">${s.icon}</div>
+      <div class="feed-body">
+        <div class="feed-title">${esc(a.title)}</div>
+        <div class="feed-sub">${s.label || a.source_label}</div>
+      </div>
+      <span class="feed-time">${relTime(a.published_at)}</span>
+    </a>`;
+  }).join('');
+}
+
+function renderEmpty() {
+  document.getElementById('skeletons')?.remove();
+  document.getElementById('articles-list').innerHTML = '<div class="empty-msg">No articles found. Make sure the backend is running.</div>';
+  document.getElementById('right-feed').innerHTML = '<div class="empty-msg" style="padding:16px 0;font-size:0.8rem">—</div>';
+}
+
+// ── Hero ───────────────────────────────────────────────────────────────────
+function updateHero(arts) {
+  const first = arts[0];
+  if (first) {
+    heroLink = first.url;
+    document.getElementById('hero-orange-title').textContent = first.title;
+    const s = SRC[first.source];
+    document.getElementById('hero-orange-source').textContent = s ? s.label : first.source_label;
+    document.getElementById('hero-orange-time').textContent   = relTime(first.published_at);
+  }
+  document.getElementById('hero-total').textContent = arts.length;
+}
+function openHeroLink() { if (heroLink) window.open(heroLink, '_blank'); }
+
+// ── Stats ──────────────────────────────────────────────────────────────────
+function updateStats(arts) {
+  const c = { the_ai_rundown:0, bens_bites:0, reddit:0 };
+  arts.forEach(a => { if (c[a.source] !== undefined) c[a.source]++; });
+  document.getElementById('s-rundown').textContent = c.the_ai_rundown;
+  document.getElementById('s-bites').textContent   = c.bens_bites;
+  document.getElementById('s-reddit').textContent  = c.reddit;
+  document.getElementById('d-total').textContent   = arts.length;
+  document.getElementById('d-saved').textContent   = savedIds.size;
+}
+
+// ── Topbar / dates ─────────────────────────────────────────────────────────
+function updateTopbar(ts) {
+  const d = ts ? new Date(ts) : new Date();
+  document.getElementById('last-updated-label').textContent = `Updated ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`;
+  document.getElementById('right-date').textContent = `Today | ${d.toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'})}`;
+}
+
+// ── View Mode ─────────────────────────────────────────────────────────────
+function setView(mode) {
+  viewMode = mode;
+  document.getElementById('btn-list').classList.toggle('active', mode === 'list');
+  document.getElementById('btn-grid').classList.toggle('active', mode === 'grid');
+  renderList();
+}
+
+// ── Filter ────────────────────────────────────────────────────────────────
+function setFilter(f) {
+  filter = f;
+  // Tab buttons
+  ['all','rundown','bites','reddit','saved'].forEach(id => {
+    const el = document.getElementById('tab-'+id);
+    if (el) el.classList.toggle('active', (id==='rundown'?'the_ai_rundown':id==='bites'?'bens_bites':id) === f);
+  });
+  // Sidebar nav items
+  document.querySelectorAll('.nav-item').forEach((n,i) => {
+    n.classList.toggle('active', i === ['all','the_ai_rundown','bens_bites','reddit','saved'].indexOf(f));
+  });
+  renderList();
+}
+
+// ── Save ──────────────────────────────────────────────────────────────────
+function toggleSave(id) {
+  savedIds.has(id) ? savedIds.delete(id) : savedIds.add(id);
+  persistSaved();
+  const btn = document.getElementById(`sv-${id}`);
+  if (btn) { btn.classList.toggle('saved', savedIds.has(id)); btn.textContent = savedIds.has(id) ? '🔖' : '🏷️'; }
+  document.getElementById('d-saved').textContent = savedIds.size;
+  if (filter === 'saved') renderList();
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function relTime(iso) {
+  if (!iso) return '';
+  const m = Math.floor((Date.now() - new Date(iso)) / 60000);
+  if (m < 1)  return 'just now';
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m/60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h/24)}d ago`;
+}
+function esc(s) { const d=document.createElement('div'); d.appendChild(document.createTextNode(String(s||''))); return d.innerHTML; }
+function setLoading(on) {
+  const btn = document.getElementById('refresh-btn');
+  btn.classList.toggle('loading', on);
+}
+function showError(msg) {
+  const b = document.getElementById('error-banner');
+  b.style.display = 'flex'; b.style.gap = '8px'; b.style.alignItems = 'center';
+  document.getElementById('error-msg').innerHTML = msg;
+}
+function hideError() { document.getElementById('error-banner').style.display = 'none'; }
+
+// ── Spotlight hover effect ────────────────────────────────────────────────
+function initSpotlight() {
+  document.querySelectorAll('.stat-card, .article-card, .donut-card').forEach(el => {
+    el.setAttribute('data-spotlight', '');
+  });
+}
+
+document.addEventListener('pointermove', (e) => {
+  document.querySelectorAll('[data-spotlight]').forEach(el => {
+    const rect = el.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const inside = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
+    el.style.setProperty('--spot-x', x + 'px');
+    el.style.setProperty('--spot-y', y + 'px');
+    el.style.setProperty('--spot-opacity', inside ? '1' : '0');
+  });
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────
+loadSaved();
+updateTopbar(null);
+fetchArticles(false);
+setTimeout(initSpotlight, 100);
+</script>
+</body>
+</html>
